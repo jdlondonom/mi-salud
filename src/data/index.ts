@@ -7,6 +7,7 @@ export {
   SesionBloqueadaError,
 } from './errors'
 export { alBloquearSesion, sesionDesbloqueada } from './session'
+export { activarBaseDeUsuario } from './internal/db'
 export {
   actualizarConfigSeguridad,
   bloquear,

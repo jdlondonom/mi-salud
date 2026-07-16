@@ -12,6 +12,7 @@ import {
 import { PinIncorrectoError } from '../../data'
 import { ClaveIncorrectaError } from '../../crypto'
 import { useAppStore } from '../../store/useAppStore'
+import { useAuth, cerrarSesion } from '../../auth/useAuth'
 import { Modal } from '../../components/Modal'
 import { PinInput } from './PinInput'
 import { Icon } from '../../components/Icon'
@@ -155,6 +156,8 @@ export function SettingsPage() {
 
       <InstalarPwaSection />
 
+      <CuentaSection />
+
       <section className="mb-6">
         <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
           Zona peligrosa
@@ -199,6 +202,35 @@ export function SettingsPage() {
         onCerrar={() => setModalBorrar(false)}
       />
     </div>
+  )
+}
+
+function CuentaSection() {
+  const usuario = useAuth((s) => s.usuario)
+  if (!usuario) return null
+
+  return (
+    <section className="mb-6">
+      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+        Cuenta
+      </h2>
+      <div className="overflow-hidden rounded-xl bg-white shadow-sm">
+        <div className="flex items-center gap-3 px-4 py-3">
+          <Icon name="shield" size={20} className="text-slate-500" />
+          <div className="min-w-0">
+            <p className="truncate text-base text-slate-900">{usuario.email}</p>
+            <p className="text-xs text-slate-500">Sesión iniciada</p>
+          </div>
+        </div>
+        <button
+          onClick={() => void cerrarSesion()}
+          className="flex w-full items-center gap-3 border-t border-slate-100 px-4 py-3 text-left active:bg-slate-50"
+        >
+          <Icon name="lock" size={20} className="text-slate-500" />
+          <span className="text-base text-slate-900">Cerrar sesión</span>
+        </button>
+      </div>
+    </section>
   )
 }
 

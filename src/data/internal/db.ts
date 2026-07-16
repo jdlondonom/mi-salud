@@ -17,7 +17,7 @@ export interface FilaMeta {
   valor: unknown
 }
 
-class MiSaludDB extends Dexie {
+export class MiSaludDB extends Dexie {
   profesionales!: Table<RegistroCifrado, string>
   citas!: Table<RegistroCifrado, string>
   formulas!: Table<RegistroCifrado, string>
@@ -33,8 +33,8 @@ class MiSaludDB extends Dexie {
   adjuntosBlobs!: Table<FilaBlobCifrado, string>
   meta!: Table<FilaMeta, string>
 
-  constructor() {
-    super('mi-salud')
+  constructor(nombre: string) {
+    super(nombre)
     // Solo el id es índice: ningún campo de dominio queda consultable en claro.
     this.version(1).stores({
       profesionales: '&id',
@@ -55,4 +55,30 @@ class MiSaludDB extends Dexie {
   }
 }
 
-export const db = new MiSaludDB()
+// Multiusuario: cada usuario autenticado tiene su propia base IndexedDB
+// (nombre derivado de su id de Supabase). Sin sesión —modo local puro— se usa
+// el nombre histórico 'mi-salud' para conservar los datos preexistentes.
+let instancia = new MiSaludDB('mi-salud')
+
+/** Cambia la base activa. Cierra la anterior para liberar la conexión. */
+export function activarBaseDeUsuario(userId: string | null): void {
+  const nombre = userId ? `mi-salud-u-${userId}` : 'mi-salud'
+  if (instancia.name === nombre) return
+  if (instancia.isOpen()) instancia.close()
+  instancia = new MiSaludDB(nombre)
+}
+
+// Proxy estable: los módulos importan `db` una sola vez, pero cada acceso se
+// resuelve contra la instancia activa del usuario en sesión.
+export const db = new Proxy({} as MiSaludDB, {
+  get(_t, prop, receiver) {
+    const valor = Reflect.get(instancia, prop, instancia)
+    if (typeof valor === 'function') return valor.bind(instancia)
+    void receiver
+    return valor
+  },
+  set(_t, prop, valor) {
+    Reflect.set(instancia, prop, valor)
+    return true
+  },
+})
